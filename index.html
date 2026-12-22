@@ -161,7 +161,13 @@ function open_(){
   $("bar").style.width=cur/plan.length*100+"%";
   $("how").innerHTML=(how[n]||[]).map(x=>`<li>${x}</li>`).join("");
   $("pic").innerHTML=bell;
-  if(img){const i=new Image();i.alt=n;i.onload=()=>{if(plan[cur][3]==img)$("pic").replaceChildren(i)};i.src=img}
+  if(img){
+    const base=img.replace(/\.jpg$/,""),names=[".jpg",".jpeg","..jpeg",".png"].map(x=>base+x);
+    const i=new Image();i.alt=n;
+    i.onload=()=>{if(plan[cur]&&plan[cur][3]==img)$("pic").replaceChildren(i)};
+    i.onerror=()=>{if(names.length)i.src=names.shift()};
+    i.src=names.shift();
+  }
   draw();
 }
 function draw(){$("time").textContent=String(left/60|0).padStart(2,"0")+":"+String(left%60).padStart(2,"0")}
