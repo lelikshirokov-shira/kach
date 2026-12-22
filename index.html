@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e0f11">
+<title>КАЧ</title>
+<style>
+:root{--bg:#0e0f11;--card:#17191c;--line:#2b2e33;--text:#ececea;--muted:#8b9097}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:300 16px/1.55 "Helvetica Neue",-apple-system,Roboto,Arial,sans-serif}
+main{max-width:520px;margin:auto;padding:calc(28px + env(safe-area-inset-top)) 20px 110px}
+h1,h2{font-weight:400;letter-spacing:-.01em;line-height:1.2;margin:0 0 10px}
+h1{font-size:30px}h2{font-size:19px}
+.page{display:none}.page.on{display:block}
+.card{border-top:1px solid var(--line);padding:22px 0;margin-top:10px}
+.dark{background:var(--card);border:1px solid var(--line);padding:24px 20px}
+.muted{color:var(--muted)}
+button{font-family:inherit;font-size:15px;font-weight:400;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:2px;padding:15px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.main{width:100%;background:var(--text);border-color:var(--text);color:var(--bg);font-weight:500}
+.wide{width:100%;margin-top:10px;color:var(--muted)}
+.pic{aspect-ratio:3/4;background:var(--card);display:grid;place-items:center;margin-bottom:18px;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:contain}
+.pic svg{width:28%;fill:#3a3e44}
+.big{font-size:76px;font-weight:200;text-align:center;font-variant-numeric:tabular-nums}
+.bar{height:2px;background:var(--line);margin:8px 0 16px}
+.bar i{display:block;height:100%;width:0;background:var(--text)}
+.weights{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.opts{display:flex;gap:6px;margin-bottom:20px}.opts button{flex:1}
+.weights button.on,.opts button.on{border-color:var(--text);background:var(--text);color:var(--bg)}
+details.row{display:block}summary{cursor:pointer}
+.row{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;border-radius:0;color:var(--muted);font-size:13px;padding:14px 2px}
+nav button.on{color:var(--text);box-shadow:inset 0 1px var(--text)}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:52px}
+summary{padding:8px 0;min-height:44px}
+.ctl{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+#workout .pic{aspect-ratio:auto;height:38vh;height:38svh;margin-bottom:10px}
+#workout h2{text-align:center;margin:0}
+#workout .big{font-size:72px;line-height:1.15}
+</style>
+</head>
+<body>
+<main>
+<section id="home" class="page on">
+  <h1>КАЧ</h1>
+  <div class="card dark">
+    <h2>Всё тело с гирей</h2>
+    <p class="muted" id="plan"></p>
+    <button class="main" onclick="start()">Начать тренировку</button>
+  </div>
+  <div class="card"><h2>План упражнений</h2><p class="muted">Разминка 5 мин, затем круги в случайном порядке, в конце растяжка 3 мин.</p><div id="guide"></div></div>
+  <div class="card"><h2>Вес гири, кг</h2><div class="weights" id="weights"></div></div>
+  <div class="card"><div class="big" id="total">0</div><div class="muted" style="text-align:center">тренировок завершено</div></div>
+</section>
+
+<section id="workout" class="page">
+  <div class="muted" id="step">Нажмите «Начать тренировку» на главной</div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="pic" id="pic"></div>
+  <h2 id="name"></h2>
+  <div class="big" id="time">00:00</div>
+  <div class="ctl">
+    <button class="main" id="play" onclick="toggle()">Старт</button>
+    <button onclick="next(false)">Пропустить</button>
+  </div>
+  <p class="muted" id="desc"></p>
+  <ol id="how"></ol>
+  <button class="wide" onclick="finish()">Завершить тренировку</button>
+</section>
+
+<section id="history" class="page">
+  <h1>История</h1>
+  <div class="card" id="list"></div>
+  <button class="wide" onclick="reset(this)">Сбросить историю</button>
+</section>
+
+<section id="settings" class="page">
+  <h1>Настройки</h1>
+  <div class="card"><h2>Кругов</h2><div class="opts" id="rounds"></div><h2>Отдых, секунд</h2><div class="opts" id="rest"></div></div>
+</section>
+</main>
+<nav id="nav"></nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+// название, подсказка, секунды, фото, по сторонам
+const warms=[["Круги шеей", "Разминка", 30, "neck.jpg"],["Круги плечами", "Разминка", 45, "shoulders.jpg"],["Круги тазом", "Разминка", 45, "hips.jpg"],["Круги коленями", "Разминка", 40, "knees.jpg"],["Приседания без веса", "Разминка", 50, "squat.jpg"],["Наклоны с прямой спиной", "Разминка", 45, "hinge.jpg"],["Лёгкие махи без веса", "Разминка", 45, "airswing.jpg"]];
+const cool=["Растяжка","Спокойное дыхание и плавное вытяжение",180,"stretch.jpg"];
+const work=[
+["Махи гирей","Движение из бёдер, спина нейтральная",45,"swing.jpg"],
+["Кубковые приседания","Гиря у груди, спина прямая",45,"goblet.jpg"],
+["Тяга в наклоне","Локоть к поясу, спина неподвижна",45,"row.jpg",1],
+["Отжимания","Контролируйте опускание",40,"pushup.jpg"],
+["Жим стоя","Выдох на усилии, не прогибайте поясницу",40,"press.jpg",1],
+["Взятие на грудь","Гиря мягко ложится на предплечье",45,"clean.jpg",1],
+["Рывок","Разгон от таза, фиксация над головой",45,"snatch.jpg",1],
+["Мельница","Взгляд на гирю, плавный наклон",45,"windmill.jpg",1],
+["Вокруг головы","Пресс напряжён, на середине смените направление",40,"halo.jpg",1],
+["Выпады","Колено и корпус под контролем",45,"lunge.jpg",1],
+["Ягодичный мост","Задержка в верхней точке",40,"bridge.jpg"],
+["Планка","Ровная линия от пяток до макушки",45,"plank.jpg"]];
+const how={"Круги шеей":["Плечи расслаблены", "Медленно ведите подбородок по полукругу спереди", "Меняйте направление"],"Круги плечами":["Руки вдоль тела", "Делайте большие круги плечами", "Половину времени вперёд, половину назад"],"Круги тазом":["Стопы на ширине плеч, ладони на поясе", "Описывайте тазом широкий круг", "Смените направление"],"Круги коленями":["Стопы вместе, колени слегка согнуты", "Ладони на коленях", "Плавно вращайте в обе стороны"],"Приседания без веса":["Стопы чуть шире плеч", "Отведите таз назад и присядьте", "Встаньте, колени по линии носков"],"Наклоны с прямой спиной":["Колени чуть согнуты", "Отводите таз назад, спина нейтральная", "Выпрямитесь за счёт ягодиц"],"Лёгкие махи без веса":["Повторите движение маха без гири", "Разгибайте бёдра резко, но плавно", "Руки расслаблены"],"Махи гирей":['Отведите таз назад, спина нейтральная', 'Забросьте гирю между ног', 'Резко выпрямите бёдра, гиря летит до груди'],"Кубковые приседания":['Держите гирю у груди', 'Сядьте между пяток, колени по линии носков', 'Встаньте, оттолкнувшись всей стопой'],"Тяга в наклоне":['Наклонитесь, свободной рукой обопритесь о колено', 'Тяните локоть к поясу', 'Медленно опустите'],"Отжимания":['Ладони под плечами, тело прямое', 'Опустите грудь к полу, локти под углом около 45°', 'Выжмите себя вверх'],"Жим стоя":['Гиря у плеча, предплечье вертикально', 'Напрягите пресс и ягодицы', 'Выжмите вверх и плавно опустите'],"Взятие на грудь":['Начните как мах', 'Ведите локоть близко к телу', 'Мягко примите гирю на предплечье у груди'],"Рывок":['Замах между ног одной рукой', 'Разгоните бёдрами, ведите гирю близко к телу', 'Проденьте кисть и зафиксируйте над головой'],"Мельница":['Гиря над головой, стопы развёрнуты от неё', 'Уведите таз в сторону гири', 'Наклонитесь, глядя на гирю, и вернитесь'],"Вокруг головы":['Держите гирю за дужку дном вверх', 'Обведите вокруг головы близко к шее', 'Не прогибайте поясницу'],"Выпады":['Гиря у груди', 'Шагните назад и опуститесь, колено почти у пола', 'Вернитесь и смените ногу'],"Ягодичный мост":['Лягте на спину, стопы у таза, гиря на бёдрах', 'Поднимите таз до прямой линии', 'Задержитесь и опустите'],"Планка":['Локти под плечами', 'Напрягите пресс и ягодицы', 'Дышите ровно, не проваливайте поясницу'],"Растяжка":['Потяните заднюю поверхность бедра', 'Потяните сгибатели бедра в выпаде', 'Раскройте грудь и плечи']};
+const kgs=[8,12,16,20,24,28,32];
+const bell='<svg viewBox="0 0 100 110" aria-hidden="true"><path d="M30 45C20 0 80 0 70 45L60 40C68 14 32 14 40 40Z"/><circle cx="50" cy="70" r="33"/><rect x="30" y="94" width="40" height="11"/></svg>';
+const cfg=load("kachCfg",{kg:16,rounds:2,rest:20});
+let plan=[],cur=0,left=0,end=0,timer=null,done=0,halved=false,audio,lock;
+
+function options(box,key,values){
+  $(box).innerHTML="";
+  values.forEach(v=>{
+    const b=document.createElement("button");
+    b.textContent=v;b.className=cfg[key]==v?"on":"";
+    b.onclick=()=>{cfg[key]=v;save("kachCfg",cfg);render()};
+    $(box).append(b);
+  });
+}
+function render(){
+  options("weights","kg",kgs);
+  options("rounds","rounds",[1,2,3]);
+  options("rest","rest",[20,30,45]);
+  const sec=480+cfg.rounds*work.reduce((s,e)=>s+e[2]+cfg.rest,0);
+  $("plan").textContent=`Около ${Math.round(sec/60)} минут, кругов: ${cfg.rounds}`;
+  const h=load("kachHistory",[]);
+  $("total").textContent=h.length;
+  $("list").innerHTML=h.map(x=>`<div class="row"><span>${x.d||x}</span><span>${x.kg?x.kg+" кг, "+x.min+" мин":""}</span></div>`).join("")||"Здесь появится первая тренировка.";
+}
+$("guide").innerHTML=Object.entries(how).map(([n,a])=>`<details class="row"><summary>${n}</summary><ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol></details>`).join("");
+function show(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id==id));
+  [...$("nav").children].forEach(b=>b.classList.toggle("on",b.dataset.id==id));
+  scrollTo(0,0);
+}
+[["home","Главная"],["workout","Тренировка"],["history","История"],["settings","Настройки"]].forEach(([id,t])=>{
+  const b=document.createElement("button");
+  b.textContent=t;b.dataset.id=id;b.onclick=()=>show(id);$("nav").append(b);
+});
+function start(){
+  pause();plan=[...warms];done=0;
+  for(let r=0;r<cfg.rounds;r++){
+    const a=[...work];
+    do{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}}
+    while(r==0&&["Рывок","Мельница","Взятие на грудь"].includes(a[0][0]));
+    a.forEach(e=>plan.push(["Отдых","Дальше: "+e[0],cfg.rest,""],e));
+  }
+  plan.push(cool);cur=0;open_();show("workout");
+}
+function open_(){
+  const [n,d,t,img,side]=plan[cur];
+  left=t;halved=false;
+  $("name").textContent=n;
+  $("desc").textContent=d+(side?". На середине смените сторону":"");
+  $("step").textContent=`${cur+1} из ${plan.length}, гиря ${cfg.kg} кг`;
+  $("bar").style.width=cur/plan.length*100+"%";
+  $("how").innerHTML=(how[n]||[]).map(x=>`<li>${x}</li>`).join("");
+  $("pic").innerHTML=bell;
+  if(img){const i=new Image();i.alt=n;i.onload=()=>{if(plan[cur][3]==img)$("pic").replaceChildren(i)};i.src=img}
+  draw();
+}
+function draw(){$("time").textContent=String(left/60|0).padStart(2,"0")+":"+String(left%60).padStart(2,"0")}
+function beep(f){
+  if(!audio)return;
+  const o=audio.createOscillator();o.frequency.value=f;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.25);
+}
+async function run(){
+  end=Date.now()+left*1000;$("play").textContent="Пауза";
+  clearInterval(timer);timer=setInterval(tick,250);
+  try{lock=await navigator.wakeLock.request("screen")}catch{}
+}
+function tick(){
+  left=Math.max(0,Math.ceil((end-Date.now())/1000));draw();
+  if(plan[cur][4]&&!halved&&left<=plan[cur][2]/2){halved=true;beep(660)}
+  if(!left){if(work.includes(plan[cur]))done++;beep(990);next(true)}
+}
+function pause(){clearInterval(timer);timer=null;$("play").textContent="Старт";lock?.release().catch(()=>{})}
+function toggle(){
+  if(!plan.length)return;
+  audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume();
+  timer?pause():run();
+}
+function next(auto){
+  if(!plan.length)return;
+  pause();
+  if(cur<plan.length-1){cur++;open_();if(auto)run()}else finish();
+}
+function finish(){
+  if(!plan.length)return show("home");
+  pause();
+  // засчитываем, если по таймеру сделана хотя бы половина упражнений
+  if(done>=work.length*cfg.rounds/2){
+    const sec=plan.slice(0,cur+1).reduce((s,e)=>s+e[2],0);
+    save("kachHistory",[{d:new Date().toLocaleDateString("ru-RU"),kg:cfg.kg,min:Math.round(sec/60)},...load("kachHistory",[])]);
+  }
+  plan=[];render();show("history");
+}
+function reset(b){
+  if(b.dataset.sure){save("kachHistory",[]);render();delete b.dataset.sure;b.textContent="Сбросить историю"}
+  else{b.dataset.sure=1;b.textContent="Нажмите ещё раз, чтобы удалить всё"}
+}
+$("pic").innerHTML=bell;render();show("home");
+</script>
+</body>
+</html>
