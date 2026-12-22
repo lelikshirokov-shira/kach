@@ -190,7 +190,7 @@ function open_(){
   $("how").innerHTML=(how[n]||[]).map(x=>`<li>${x}</li>`).join("");
   $("pic").innerHTML=bell;
   if(img){
-    const base=img.replace(/\.jpg$/,""),names=[".jpg",".jpeg","..jpeg",".png"].map(x=>base+x);
+    const base=img.replace(/\.jpg$/,""),names=[".gif",".jpg",".jpeg","..jpeg",".png"].map(x=>base+x);
     const i=new Image();i.alt=n;
     i.onload=()=>{if(plan[cur]===item){$("pic").innerHTML="";$("pic").appendChild(i)}};
     i.onerror=()=>{if(names.length)i.src=names.shift()};
