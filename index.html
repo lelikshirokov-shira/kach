@@ -63,6 +63,7 @@ summary{padding:8px 0;min-height:44px}
 #bg:after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(rgba(14,15,17,.75),rgba(14,15,17,0) 30%,rgba(14,15,17,.1) 65%,#0e0f11)}
 #home h1{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.6);margin-bottom:40vh}
 #home .dark{background:rgba(23,25,28,.88)}
+#guide img{display:block;width:100%;height:auto;margin-top:8px}
 </style>
 </head>
 <body>
@@ -156,6 +157,20 @@ function render(){
   $("list").innerHTML=h.map(x=>`<div class="row"><span>${x.d||x}</span><span>${x.kg?x.kg+" кг, "+x.min+" мин":""}</span></div>`).join("")||"Здесь появится первая тренировка.";
 }
 $("guide").innerHTML=Object.entries(how).map(([n,a])=>`<details class="row"><summary>${n}</summary><ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol></details>`).join("");
+Array.prototype.forEach.call($("guide").children,d=>{
+  const name=d.querySelector("summary").textContent;
+  const e=warms.concat(work,[cool]).filter(x=>x[0]==name)[0];
+  let loaded=false;
+  d.addEventListener("toggle",()=>{
+    if(!d.open||loaded||!e)return;
+    loaded=true;
+    const base=e[3].replace(/\.jpg$/,""),names=[".gif",".jpg",".jpeg","..jpeg",".png"].map(x=>base+x);
+    const i=new Image();i.alt=name;
+    i.onload=()=>d.insertBefore(i,d.querySelector("ol"));
+    i.onerror=()=>{if(names.length)i.src=names.shift();else loaded=false};
+    i.src=names.shift();
+  });
+});
 function show(id){
   $("bg").style.display=id=="home"?"block":"none";
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id==id));
