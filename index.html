@@ -81,7 +81,7 @@ summary{padding:8px 0;min-height:44px}
 
 <section id="settings" class="page">
   <h1>Настройки</h1>
-  <div class="card"><h2>Кругов</h2><div class="opts" id="rounds"></div><h2>Отдых, секунд</h2><div class="opts" id="rest"></div></div>
+  <div class="card"><h2>Кругов</h2><div class="opts" id="rounds"></div><h2>Отдых, секунд</h2><div class="opts" id="rest"></div><h2>Голос</h2><div class="opts" id="voice"></div></div>
 </section>
 </main>
 <nav id="nav"></nav>
@@ -109,8 +109,8 @@ const work=[
 const how={"Круги шеей":["Плечи расслаблены", "Медленно ведите подбородок по полукругу спереди", "Меняйте направление"],"Круги плечами":["Руки вдоль тела", "Делайте большие круги плечами", "Половину времени вперёд, половину назад"],"Круги тазом":["Стопы на ширине плеч, ладони на поясе", "Описывайте тазом широкий круг", "Смените направление"],"Круги коленями":["Стопы вместе, колени слегка согнуты", "Ладони на коленях", "Плавно вращайте в обе стороны"],"Приседания без веса":["Стопы чуть шире плеч", "Отведите таз назад и присядьте", "Встаньте, колени по линии носков"],"Наклоны с прямой спиной":["Колени чуть согнуты", "Отводите таз назад, спина нейтральная", "Выпрямитесь за счёт ягодиц"],"Лёгкие махи без веса":["Повторите движение маха без гири", "Разгибайте бёдра резко, но плавно", "Руки расслаблены"],"Махи гирей":['Отведите таз назад, спина нейтральная', 'Забросьте гирю между ног', 'Резко выпрямите бёдра, гиря летит до груди'],"Кубковые приседания":['Держите гирю у груди', 'Сядьте между пяток, колени по линии носков', 'Встаньте, оттолкнувшись всей стопой'],"Тяга в наклоне":['Наклонитесь, свободной рукой обопритесь о колено', 'Тяните локоть к поясу', 'Медленно опустите'],"Отжимания":['Ладони под плечами, тело прямое', 'Опустите грудь к полу, локти под углом около 45°', 'Выжмите себя вверх'],"Жим стоя":['Гиря у плеча, предплечье вертикально', 'Напрягите пресс и ягодицы', 'Выжмите вверх и плавно опустите'],"Взятие на грудь":['Начните как мах', 'Ведите локоть близко к телу', 'Мягко примите гирю на предплечье у груди'],"Рывок":['Замах между ног одной рукой', 'Разгоните бёдрами, ведите гирю близко к телу', 'Проденьте кисть и зафиксируйте над головой'],"Мельница":['Гиря над головой, стопы развёрнуты от неё', 'Уведите таз в сторону гири', 'Наклонитесь, глядя на гирю, и вернитесь'],"Вокруг головы":['Держите гирю за дужку дном вверх', 'Обведите вокруг головы близко к шее', 'Не прогибайте поясницу'],"Выпады":['Гиря у груди', 'Шагните назад и опуститесь, колено почти у пола', 'Вернитесь и смените ногу'],"Ягодичный мост":['Лягте на спину, стопы у таза, гиря на бёдрах', 'Поднимите таз до прямой линии', 'Задержитесь и опустите'],"Планка":['Локти под плечами', 'Напрягите пресс и ягодицы', 'Дышите ровно, не проваливайте поясницу'],"Растяжка":['Потяните заднюю поверхность бедра', 'Потяните сгибатели бедра в выпаде', 'Раскройте грудь и плечи']};
 const kgs=[8,12,16,20,24,28,32];
 const bell='<svg viewBox="0 0 100 110" aria-hidden="true"><path d="M30 45C20 0 80 0 70 45L60 40C68 14 32 14 40 40Z"/><circle cx="50" cy="70" r="33"/><rect x="30" y="94" width="40" height="11"/></svg>';
-const cfg=load("kachCfg",{kg:16,rounds:2,rest:20});
-let plan=[],cur=0,left=0,end=0,timer=null,done=0,halved=false,audio,lock;
+const cfg={voice:"вкл",...load("kachCfg",{kg:16,rounds:2,rest:20})};
+let plan=[],cur=0,left=0,end=0,timer=null,done=0,halved=false,warned=false,audio,lock;
 
 function options(box,key,values){
   $(box).innerHTML="";
@@ -125,6 +125,7 @@ function render(){
   options("weights","kg",kgs);
   options("rounds","rounds",[1,2,3]);
   options("rest","rest",[20,30,45]);
+  options("voice","voice",["вкл","выкл"]);
   const sec=480+cfg.rounds*work.reduce((s,e)=>s+e[2]+cfg.rest,0);
   $("plan").textContent=`Около ${Math.round(sec/60)} минут, кругов: ${cfg.rounds}`;
   const h=load("kachHistory",[]);
@@ -153,7 +154,7 @@ function start(){
 }
 function open_(){
   const [n,d,t,img,side]=plan[cur];
-  left=t;halved=false;
+  left=t;halved=false;warned=false;
   $("name").textContent=n;
   $("desc").textContent=d+(side?". На середине смените сторону":"");
   $("step").textContent=`${cur+1} из ${plan.length}, гиря ${cfg.kg} кг`;
@@ -164,6 +165,16 @@ function open_(){
   draw();
 }
 function draw(){$("time").textContent=String(left/60|0).padStart(2,"0")+":"+String(left%60).padStart(2,"0")}
+function say(t){
+  if(cfg.voice=="выкл"||!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.lang="ru-RU";speechSynthesis.speak(u);
+}
+function announce(){
+  const n=plan[cur][0];
+  if(n=="Отдых")say("Отдых. Готовьте следующее упражнение: "+plan[cur+1][0]+". "+(how[plan[cur+1][0]]||[]).join(". "));
+  else say(n+". "+(how[n]||[]).join(". "));
+}
 function beep(f){
   if(!audio)return;
   const o=audio.createOscillator();o.frequency.value=f;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.25);
@@ -176,18 +187,19 @@ async function run(){
 function tick(){
   left=Math.max(0,Math.ceil((end-Date.now())/1000));draw();
   if(plan[cur][4]&&!halved&&left<=plan[cur][2]/2){halved=true;beep(660)}
+  if(left==8&&!warned&&plan[cur+1]&&plan[cur][0]!="Отдых"&&plan[cur+1][0]!="Отдых"){warned=true;say("Готовьте следующее упражнение: "+plan[cur+1][0])}
   if(!left){if(work.includes(plan[cur]))done++;beep(990);next(true)}
 }
-function pause(){clearInterval(timer);timer=null;$("play").textContent="Старт";lock?.release().catch(()=>{})}
+function pause(){clearInterval(timer);timer=null;$("play").textContent="Старт";lock?.release().catch(()=>{});window.speechSynthesis?.cancel()}
 function toggle(){
   if(!plan.length)return;
   audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume();
-  timer?pause():run();
+  if(timer)pause();else{run();announce()}
 }
 function next(auto){
   if(!plan.length)return;
   pause();
-  if(cur<plan.length-1){cur++;open_();if(auto)run()}else finish();
+  if(cur<plan.length-1){cur++;open_();if(auto){run();announce()}}else finish();
 }
 function finish(){
   if(!plan.length)return show("home");
