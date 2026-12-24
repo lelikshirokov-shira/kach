@@ -84,14 +84,26 @@ html,body{overflow-x:hidden;max-width:100%}
 #type button{flex:0 0 29%;white-space:nowrap;padding-left:8px;padding-right:8px}
 #play{background:#c5f36b;border-color:#c5f36b;color:#14180f;border-radius:999px;font-weight:600;font-size:18px;min-height:58px}
 .ctl button{border-radius:999px}
-.bar i{background:#c5f36b}
+button{border-radius:999px}
+.main{background:var(--text);border-color:var(--text);color:var(--bg);border-radius:999px}
+#play{background:#c5f36b;border-color:#c5f36b;color:#14180f}
+.weights button.on,.opts button.on{border-radius:999px}
+.bar i{background:var(--text)}
+nav button{border-radius:0}
+.head{display:flex;justify-content:space-between;align-items:baseline}
+#date{font-size:14px;color:#d8dbd6;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+#planBox>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;font-size:19px;min-height:44px;align-items:center}
+#planBox>summary::-webkit-details-marker{display:none}
+#planBox>summary:after{content:"+";color:var(--muted);font-size:24px}
+#planBox[open]>summary:after{content:"–"}
+#ready.on{-webkit-animation:ready 2s steps(1) infinite;animation:ready 2s steps(1) infinite}
 </style>
 </head>
 <body>
 <div id="bg"></div>
 <main>
 <section id="home" class="page on">
-  <h1>КАЧ</h1>
+  <div class="head"><h1>КАЧ</h1><span id="date"></span></div>
   <div class="card dark">
     <h2 id="title"></h2>
     <p class="muted" id="plan"></p>
@@ -99,7 +111,7 @@ html,body{overflow-x:hidden;max-width:100%}
   </div>
   <div class="opts" id="type"></div>
   <button class="wide" id="grow" onclick="grow()">Пора прибавить: +5 секунд к упражнениям</button>
-  <div class="card"><h2>План упражнений</h2><p class="muted">Разминка 5 мин, затем круги, в конце растяжка 3 мин. Набор зависит от типа тренировки.</p><div id="guide"></div></div>
+  <details class="card" id="planBox"><summary>План упражнений</summary><p class="muted">Разминка 5 мин, затем круги, в конце растяжка 3 мин. Набор зависит от типа тренировки.</p><div id="guide"></div></details>
   <div class="card"><h2>Вес гири, кг</h2><div class="weights" id="weights"></div></div>
   <div class="card"><div class="big" id="total">0</div><div class="muted" style="text-align:center">тренировок завершено</div></div>
 </section>
@@ -220,6 +232,7 @@ function options(box,key,values){
   $(box).scrollLeft=x;
 }
 function render(){
+  $("date").textContent=new Date().toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});
   options("weights","kg",kgs);
   options("rounds","rounds",[1,2,3]);
   options("rest","rest",[20,30,45]);
@@ -263,7 +276,8 @@ function show(id){
   b.textContent=t;b.dataset.id=id;b.onclick=()=>show(id);$("nav").append(b);
 });
 function start(){
-  pause();plan=[...warms];done=0;
+  if(timer){clearInterval(timer);timer=null}
+  plan=[...warms];done=0;
   const type=nextType(),T=TYPES[type],h=load("kachHistory",[]);
   const used=(h.filter(x=>x.type==type)[0]||{}).ex||[];
   const pool=work.filter(e=>T.names.includes(e[0]))
@@ -315,7 +329,7 @@ function draw(){$("time").textContent=String(left/60|0).padStart(2,"0")+":"+Stri
 function say(t){
   if(cfg.voice=="выкл"||!window.speechSynthesis)return;
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(t);u.lang="ru-RU";speechSynthesis.speak(u);
+  const u=new SpeechSynthesisUtterance(t);u.lang="ru-RU";u.volume={"тихо":.25,"средне":.6,"громко":1}[cfg.vol];speechSynthesis.speak(u);
 }
 function announce(){
   const n=plan[cur][0];
@@ -324,7 +338,7 @@ function announce(){
 }
 function beep(f){
   if(!audio)return;
-  const o=audio.createOscillator();o.frequency.value=f;const g=audio.createGain();g.gain.value={"тихо":.15,"средне":.5,"громко":1}[cfg.vol];o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.25);
+  const o=audio.createOscillator();o.frequency.value=f;const g=audio.createGain();g.gain.value={"тихо":.08,"средне":.4,"громко":1}[cfg.vol];o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.25);
 }
 async function run(){
   end=Date.now()+left*1000;document.querySelectorAll("#pic video").forEach(v=>v.play().catch(()=>{}));$("play").textContent="Пауза";
@@ -343,7 +357,7 @@ function tick(){
 }
 function pause(){document.querySelectorAll("#pic video").forEach(v=>v.pause());clearInterval(timer);timer=null;$("play").textContent="Старт";if(lock){lock.release().catch(()=>{});lock=null}if(window.speechSynthesis)speechSynthesis.cancel()}
 function toggle(){
-  if(!plan.length)return;
+  if(!plan.length){start();audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume();run();announce();return}
   audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume();
   if(timer)pause();else{run();announce()}
 }
