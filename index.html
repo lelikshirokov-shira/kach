@@ -78,6 +78,13 @@ button{transition:transform .2s,opacity .2s}button:active{transform:scale(.96);o
 .stats{display:flex;text-align:center;background:rgba(23,25,28,.9);padding:16px 0}.stats div{flex:1}.stats b{display:block;font-size:34px;font-weight:200}
 #log input{width:64px;margin-left:6px;padding:10px;font-size:16px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:2px}
 #log .row{display:block}
+html,body{overflow-x:hidden;max-width:100%}
+#type{overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch;margin-right:0;scrollbar-width:none}
+#type::-webkit-scrollbar{display:none}
+#type button{flex:0 0 29%;white-space:nowrap;padding-left:8px;padding-right:8px}
+#play{background:#c5f36b;border-color:#c5f36b;color:#14180f;border-radius:999px;font-weight:600;font-size:18px;min-height:58px}
+.ctl button{border-radius:999px}
+.bar i{background:#c5f36b}
 </style>
 </head>
 <body>
@@ -203,13 +210,14 @@ function history_(h){
 let plan=[],cur=0,left=0,end=0,timer=null,done=0,halved=false,warned=false,beeped=0,audio,lock;
 
 function options(box,key,values){
-  $(box).innerHTML="";
+  const x=$(box).scrollLeft;$(box).innerHTML="";
   values.forEach(v=>{
     const b=document.createElement("button");
     b.textContent=v;b.className=cfg[key]==v?"on":"";
     b.onclick=()=>{cfg[key]=v;save("kachCfg",cfg);render()};
     $(box).append(b);
   });
+  $(box).scrollLeft=x;
 }
 function render(){
   options("weights","kg",kgs);
@@ -244,8 +252,8 @@ Array.prototype.forEach.call($("guide").children,d=>{
   });
 });
 function show(id){
-  $("bg").style.display=id=="home"||id=="history"?"block":"none";
-  $("bg").className=id=="history"?"dim":"";
+  $("bg").style.display=id!="workout"?"block":"none";
+  $("bg").className=id=="home"?"":"dim";
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id==id));
   [...$("nav").children].forEach(b=>b.classList.toggle("on",b.dataset.id==id));
   scrollTo(0,0);
