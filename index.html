@@ -99,6 +99,8 @@ nav button{border-radius:0}
 #ready.on{-webkit-animation:ready 2s steps(1) infinite;animation:ready 2s steps(1) infinite}
 #bg.gym{height:100vh;opacity:.7;background-image:url(workout.jpg)}
 #bg.gym:after{background:rgba(14,15,17,.2)}
+.pic svg{display:none}
+#workout:not(.go) .pic{display:none}
 </style>
 </head>
 <body>
@@ -279,7 +281,7 @@ function show(id){
 });
 function start(){
   if(timer){clearInterval(timer);timer=null}
-  plan=[...warms];done=0;
+  plan=[...warms];done=0;$("workout").classList.remove("go");
   const type=nextType(),T=TYPES[type],h=load("kachHistory",[]);
   const used=(h.filter(x=>x.type==type)[0]||{}).ex||[];
   const pool=work.filter(e=>T.names.includes(e[0]))
@@ -343,6 +345,7 @@ function beep(f){
   const o=audio.createOscillator();o.frequency.value=f;const g=audio.createGain();g.gain.value={"тихо":.08,"средне":.4,"громко":1}[cfg.vol];o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.25);
 }
 async function run(){
+  $("workout").classList.add("go");
   end=Date.now()+left*1000;document.querySelectorAll("#pic video").forEach(v=>v.play().catch(()=>{}));$("play").textContent="Пауза";
   clearInterval(timer);timer=setInterval(tick,250);
   try{lock=await navigator.wakeLock.request("screen")}catch(e){}
@@ -377,7 +380,7 @@ function finish(){
     const sec=plan.slice(0,cur+1).reduce((s,e)=>s+e[2],0);
     save("kachHistory",[{d:new Date().toLocaleDateString("ru-RU"),kg:cfg.kg,min:Math.round(sec/60),type:plan.type,ex:[...new Set(plan.slice(0,cur+1).filter(e=>e[5]).map(e=>e[0]))]},...load("kachHistory",[])]);
   }
-  plan=[];render();show("history");
+  plan=[];$("workout").classList.remove("go");render();show("history");
 }
 function reset(b){
   if(b.dataset.sure){save("kachHistory",[]);render();delete b.dataset.sure;b.textContent="Сбросить историю"}
