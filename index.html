@@ -97,6 +97,8 @@ nav button{border-radius:0}
 #planBox>summary:after{content:"+";color:var(--muted);font-size:24px}
 #planBox[open]>summary:after{content:"–"}
 #ready.on{-webkit-animation:ready 2s steps(1) infinite;animation:ready 2s steps(1) infinite}
+#bg.gym{height:100vh;opacity:.7;background-image:url(workout.jpg)}
+#bg.gym:after{background:rgba(14,15,17,.2)}
 </style>
 </head>
 <body>
@@ -265,8 +267,8 @@ Array.prototype.forEach.call($("guide").children,d=>{
   });
 });
 function show(id){
-  $("bg").style.display=id!="workout"?"block":"none";
-  $("bg").className=id=="home"?"":"dim";
+  $("bg").style.display="block";
+  $("bg").className=id=="home"?"":id=="workout"?"gym":"dim";
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id==id));
   [...$("nav").children].forEach(b=>b.classList.toggle("on",b.dataset.id==id));
   scrollTo(0,0);
